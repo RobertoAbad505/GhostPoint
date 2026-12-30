@@ -10,18 +10,33 @@ import SwiftUI
 struct HomeView: View {
     var body: some View {
         VStack(alignment: .center) {
-            Text("~ GHOST POINT ~")
-                .font(.title)
-            Text("we l c o m e")
-                .font(.subheadline)
+            header
             Spacer()
             Button(action: {
                 
             }, label: {
-                Text("Start demo")
+                Label("START", systemImage: "gamecontroller")
+                    .bold()
+                    .foregroundStyle(.black)
             })
+            .padding()
+            .frame(maxWidth: .infinity)
+            .glassEffect()
+            Spacer()
         }
         .padding()
+        .background(Image("backgroundImg").scaledToFill())
+    }
+    var header: some View {
+        VStack {
+            Text("~ GHOST POINT ~")
+                .font(.title)
+            Text("we l c o m e")
+                .font(.subheadline)
+        }
+        .bold()
+        .padding()
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20))
     }
 }
 
