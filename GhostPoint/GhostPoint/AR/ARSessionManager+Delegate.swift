@@ -40,4 +40,10 @@ extension ARSessionManager: ARSessionDelegate {
             self?.markFailed(error)
         }
     }
+    
+    nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
+        //FORWARD frame to a dedicated processor.
+    }
 }
+
+

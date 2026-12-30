@@ -15,9 +15,7 @@ struct GameView: View {
         ZStack {
             ARGameView(sessionManager: sessionManager)
                 .ignoresSafeArea()
-            
             hud
-            
         }
         .background(.black)
         .onDisappear {
