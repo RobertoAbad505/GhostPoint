@@ -43,6 +43,9 @@ extension ARSessionManager: ARSessionDelegate {
     
     nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
         //FORWARD frame to a dedicated processor.
+        Task { @MainActor [weak self] in
+            self?.processFrame(frame)
+        }
     }
 }
 

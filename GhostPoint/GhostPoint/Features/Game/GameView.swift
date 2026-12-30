@@ -10,12 +10,16 @@ import SwiftUI
 struct GameView: View {
     
     @StateObject private var sessionManager = ARSessionManager()
+    @StateObject private var handPoseDetector = HandPoseDetector()
     
     var body: some View {
         ZStack {
-            ARGameView(sessionManager: sessionManager)
-                .ignoresSafeArea()
-            hud
+            ARGameView(
+                sessionManager: sessionManager,
+                handPoseDetector: handPoseDetector
+            )
+            .ignoresSafeArea()
+            statusMonitor
         }
         .background(.black)
         .onDisappear {
@@ -23,22 +27,33 @@ struct GameView: View {
         }
     }
     
-    var hud: some View {
+    var statusMonitor: some View {
         VStack {
             Text("~ GHOST POINT ~")
                 .font(.title)
-            trackingStatus
+            handTrackingStatus
         }
         .bold()
         .padding()
         .foregroundStyle(.white)
     }
     
-    private var trackingStatus: some View {
-        Text(sessionManager.state.description)
-            .foregroundStyle(
-                sessionManager.state.isReady ? .green : .orange
+    private var handTrackingStatus: some View {
+        VStack {
+            Text(
+                handPoseDetector.isHandDetected ? "HAND DETECTED":"Searching for hand...."
             )
+            .foregroundStyle(handPoseDetector.isHandDetected ? .green:.orange)
+            
+            Text("Landmakrs: \(handPoseDetector.landmarks.count)")
+                .foregroundStyle(.white)
+            
+            if let error = handPoseDetector.errorMessage {
+                Text(error)
+                    .foregroundStyle(.red)
+            }
+        }
+        .font(.caption)
     }
 }
 

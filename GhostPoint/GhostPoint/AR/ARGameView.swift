@@ -12,6 +12,7 @@ import ARKit
 struct ARGameView: UIViewRepresentable {
     
     @ObservedObject var sessionManager: ARSessionManager
+    let handPoseDetector: HandPoseDetector
     
     func makeUIView(context: Context) -> some UIView {
         let arView = ARView(
@@ -21,7 +22,7 @@ struct ARGameView: UIViewRepresentable {
         )
         
         DispatchQueue.main.async {
-                sessionManager.startSession(using: arView)
+                sessionManager.startSession(using: arView, handPoseDetector: handPoseDetector)
         }
         return arView
     }

@@ -15,8 +15,9 @@ final class ARSessionManager: NSObject, ObservableObject {
     
     @Published private(set) var state: ARSessionState = .idle
     private weak var arView: ARView?
+    private weak var handPoseDetector: HandPoseDetector?
     
-    func startSession(using arView: ARView) {
+    func startSession(using arView: ARView, handPoseDetector: HandPoseDetector) {
         
         guard ARWorldTrackingConfiguration.isSupported else {
             state = .failed("World tracking is not supported on this device.")
@@ -24,6 +25,8 @@ final class ARSessionManager: NSObject, ObservableObject {
         }
         
         self.arView = arView
+        self.handPoseDetector = handPoseDetector
+        
         arView.session.delegate = self
         
         state = .initializing
@@ -42,6 +45,9 @@ final class ARSessionManager: NSObject, ObservableObject {
     func stopSession() {
         arView?.session.pause()
         arView?.session.delegate = nil
+        
+        handPoseDetector?.reset()
+        handPoseDetector = nil
 
         arView = nil
         state = .idle
@@ -71,5 +77,8 @@ final class ARSessionManager: NSObject, ObservableObject {
 
     func markFailed(_ error: Error) {
         state = .failed(error.localizedDescription)
+    }
+    func processFrame(_ frame: ARFrame) {
+        handPoseDetector?.process(frame: frame)
     }
 }
