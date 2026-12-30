@@ -17,18 +17,11 @@ struct GameView: View {
                 .ignoresSafeArea()
             
             hud
+            
         }
         .background(.black)
-        .alert(
-            "AR Session Error",
-            isPresented: Binding(
-                get: { sessionManager.errorMessage != nil },
-                set: { if !$0 { sessionManager.clearError() } }
-            )
-        ){
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(sessionManager.errorMessage ?? "")
+        .onDisappear {
+            sessionManager.stopSession()
         }
     }
     
@@ -36,12 +29,18 @@ struct GameView: View {
         VStack {
             Text("~ GHOST POINT ~")
                 .font(.title)
-            Text("we l c o m e")
-                .font(.subheadline)
+            trackingStatus
         }
         .bold()
         .padding()
         .foregroundStyle(.white)
+    }
+    
+    private var trackingStatus: some View {
+        Text(sessionManager.state.description)
+            .foregroundStyle(
+                sessionManager.state.isReady ? .green : .orange
+            )
     }
 }
 

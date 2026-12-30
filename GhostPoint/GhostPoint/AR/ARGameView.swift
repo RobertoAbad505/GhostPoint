@@ -20,7 +20,9 @@ struct ARGameView: UIViewRepresentable {
             automaticallyConfigureSession: false
         )
         
-        sessionManager.startSession(using: arView)
+        DispatchQueue.main.async {
+                sessionManager.startSession(using: arView)
+        }
         return arView
     }
     
