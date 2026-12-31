@@ -187,11 +187,6 @@ struct FingerStateDetector {
         }
 
         let normalizedDistance = thumbDistance / palmLength
-        
-        
-        print("Thumb MP angle: \(mpAngle)")
-        print("Thumb IP angle: \(ipAngle)")
-        print("Thumb normalized distance: \(normalizedDistance)")
 
         // Classify thumb
         if averageAngle >= thumbExtendedAngleThreshold &&

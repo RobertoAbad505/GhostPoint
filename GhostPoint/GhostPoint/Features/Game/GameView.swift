@@ -11,13 +11,7 @@ struct GameView: View {
     
     @StateObject private var sessionManager = ARSessionManager()
     @StateObject private var handPoseDetector = HandPoseDetector()
-    private let fingerStateDetector = FingerStateDetector()
-    
-    private var handGestureState: HandGestureState {
-        fingerStateDetector.detect(
-            from: handPoseDetector.landmarks
-        )
-    }
+    @StateObject private var gestureController = HandGestureController()
     
     var body: some View {
         ZStack {
@@ -40,39 +34,42 @@ struct GameView: View {
                 .font(.title)
             Spacer()
             handTrackingStatus
+                .bold()
+                .padding()
         }
-        .bold()
-        .padding()
         .foregroundStyle(.white)
+        .padding(.vertical)
+        .onChange(of: handPoseDetector.landmarks) { _, newLandmarks in
+            gestureController.process(landmarks: newLandmarks)
+        }
+        .onDisappear {
+            sessionManager.stopSession()
+            gestureController.reset()
+        }
     }
-    
     private var handTrackingStatus: some View {
         VStack {
-            
-            //HAND DETECTION
-//            Text(
-//                handPoseDetector.isHandDetected ? "HAND DETECTED":"Searching for hand...."
-//            )
-//            .foregroundStyle(handPoseDetector.isHandDetected ? .green:.orange)
-//            
-//            Text("Landmakrs: \(handPoseDetector.landmarks.count)")
-//                .foregroundStyle(.white)
-//            
-//            if let error = handPoseDetector.errorMessage {
-//                Text(error)
-//                    .foregroundStyle(.red)
-//            }
-            
-            //FINGER STATE DETECTION
-            VStack(alignment: .leading) {
-                Text("Thumb: \(String(describing: handGestureState.thumb))")
-                Text("Index: \(String(describing: handGestureState.index))")
-                Text("Middle: \(String(describing: handGestureState.middle))")
-                Text("Ring: \(String(describing: handGestureState.ring))")
-                Text("Little: \(String(describing: handGestureState.little))")
-            }
+            //gesture recognition
+            Text(gestureDescription)
+                .font(.title3)
+                .foregroundStyle(.green)
         }
         .font(.caption)
+    }
+    private var gestureDescription: String {
+        switch gestureController.gesture {
+        case .noHand:
+            return "No Hand Detected"
+
+        case .fingerGun:
+            return "Finger Gun"
+
+        case .none:
+            return "No Gesture"
+
+        case .indeterminate:
+            return "Analyzing..."
+        }
     }
 }
 

@@ -5,7 +5,7 @@
 //  Created by Roberto Ramirez on 12/30/26.
 //
 
-struct HandLandmark: Identifiable {
+struct HandLandmark: Identifiable, Equatable {
     
     let id: String
     let x: Double
