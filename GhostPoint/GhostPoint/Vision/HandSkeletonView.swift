@@ -4,7 +4,6 @@
 //
 //  Created by Roberto Ramirez on 12/30/26.
 //
-
 import SwiftUI
 import Vision
 
@@ -85,7 +84,6 @@ struct HandSkeletonView: View {
                 )
                 context.fill(Path(ellipseIn: rect), with: .color(.white))
             }
-            
         }
         .allowsHitTesting(false)
     }
