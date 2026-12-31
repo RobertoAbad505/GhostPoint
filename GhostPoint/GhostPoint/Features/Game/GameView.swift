@@ -18,10 +18,9 @@ struct GameView: View {
                 sessionManager: sessionManager,
                 handPoseDetector: handPoseDetector
             )
-            .ignoresSafeArea()
-            statusMonitor
+            HandSkeletonView(landmarks: handPoseDetector.landmarks)
         }
-        .background(.black)
+        .ignoresSafeArea()
         .onDisappear {
             sessionManager.stopSession()
         }

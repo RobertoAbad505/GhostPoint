@@ -61,7 +61,6 @@ final class HandPoseDetector: ObservableObject {
                 
                 let detectedLandmarks = recognizedPoints.compactMap { joint, point -> HandLandmark? in
                     guard point.confidence > 0.3 else {
-                        print("Not enough confidence")
                         return nil
                     }
                     return HandLandmark(id: String(describing: joint), x: Double(point.location.x), y: Double(point.location.y), condifence: point.confidence)
