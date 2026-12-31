@@ -12,6 +12,7 @@ struct GameView: View {
     @StateObject private var sessionManager = ARSessionManager()
     @StateObject private var handPoseDetector = HandPoseDetector()
     @StateObject private var gestureController = HandGestureController()
+    @State private var audioService = AudioService()
     
     var body: some View {
         ZStack {
@@ -21,6 +22,16 @@ struct GameView: View {
             )
             HandSkeletonView(landmarks: handPoseDetector.landmarks)
             statusMonitor
+        }
+        .onAppear {
+            do {
+                try audioService.prepareSound(
+                    named: "gunHandling",
+                    withExtension: "mp3"
+                )
+            } catch {
+                print("Audio preparation error: \(error.localizedDescription)")
+            }
         }
         .ignoresSafeArea()
         .onDisappear {
@@ -41,6 +52,21 @@ struct GameView: View {
         .padding(.vertical)
         .onChange(of: handPoseDetector.landmarks) { _, newLandmarks in
             gestureController.process(landmarks: newLandmarks)
+        }
+        .onChange(of: gestureController.gesture) { oldGesture, newGesture in
+            guard oldGesture != .fingerGun,
+                  newGesture == .fingerGun else {
+                return
+            }
+
+            do {
+                try audioService.playSound(
+                    named: "gunHandling",
+                    withExtension: "mp3"
+                )
+            } catch {
+                print("Audio playback error: \(error.localizedDescription)")
+            }
         }
         .onDisappear {
             sessionManager.stopSession()
