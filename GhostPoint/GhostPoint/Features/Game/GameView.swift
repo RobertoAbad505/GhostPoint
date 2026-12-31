@@ -65,6 +65,7 @@ struct GameView: View {
             
             //FINGER STATE DETECTION
             VStack(alignment: .leading) {
+                Text("Thumb: \(String(describing: handGestureState.thumb))")
                 Text("Index: \(String(describing: handGestureState.index))")
                 Text("Middle: \(String(describing: handGestureState.middle))")
                 Text("Ring: \(String(describing: handGestureState.ring))")

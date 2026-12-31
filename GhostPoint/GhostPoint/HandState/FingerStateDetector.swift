@@ -15,6 +15,12 @@ struct FingerStateDetector {
     private let extendedThreshold: Double = 150
     private let curledThreshold: Double = 125
     
+    private let thumbExtendedAngleThreshold: Double = 145
+    private let thumbCurledAngleThreshold: Double = 120
+
+    private let thumbExtendedDistanceThreshold: Double = 0.35
+    private let thumbCurledDistanceThreshold: Double = 0.20
+    
     //MARK: - Public API
     
     func detect(from landmarks: [HandLandmark]) -> HandGestureState {
@@ -25,7 +31,7 @@ struct FingerStateDetector {
         )
         
         return HandGestureState(
-            thumb: .unknown,
+            thumb: classifyThumb(points),
             index: classifyFinger(
                 points,
                 mcp: .indexMCP,
@@ -137,4 +143,78 @@ struct FingerStateDetector {
         return acos(clampedCosine) * 180 / .pi
     }
     
+    //MARK: - Thumb classification due to different angles and anatomic shape
+    private func classifyThumb(
+        _ points: [String: HandLandmark]
+    ) -> FingerState {
+
+        guard
+            let cmc = points[String(describing: VNHumanHandPoseObservation.JointName.thumbCMC)],
+            let mp = points[String(describing: VNHumanHandPoseObservation.JointName.thumbMP)],
+            let ip = points[String(describing: VNHumanHandPoseObservation.JointName.thumbIP)],
+            let tip = points[String(describing: VNHumanHandPoseObservation.JointName.thumbTip)],
+            let indexMCP = points[String(describing: VNHumanHandPoseObservation.JointName.indexMCP)],
+            let wrist = points[String(describing: VNHumanHandPoseObservation.JointName.wrist)],
+            let middleMCP = points[String(describing: VNHumanHandPoseObservation.JointName.middleMCP)]
+        else {
+            return .unknown
+        }
+
+        // Calculate thumb joint angles
+        guard
+            let mpAngle = calculateAngle(
+                first: cmc,
+                vertex: mp,
+                last: ip
+            ),
+            let ipAngle = calculateAngle(
+                first: mp,
+                vertex: ip,
+                last: tip
+            )
+        else {
+            return .unknown
+        }
+
+        let averageAngle = (mpAngle + ipAngle) / 2
+
+        // Calculate normalized thumb separation
+        let thumbDistance = distance(tip, indexMCP)
+        let palmLength = distance(wrist, middleMCP)
+
+        guard palmLength > 0.0001 else {
+            return .unknown
+        }
+
+        let normalizedDistance = thumbDistance / palmLength
+        
+        
+        print("Thumb MP angle: \(mpAngle)")
+        print("Thumb IP angle: \(ipAngle)")
+        print("Thumb normalized distance: \(normalizedDistance)")
+
+        // Classify thumb
+        if averageAngle >= thumbExtendedAngleThreshold &&
+           normalizedDistance >= thumbExtendedDistanceThreshold {
+            return .extended
+        }
+
+        if averageAngle <= thumbCurledAngleThreshold ||
+           normalizedDistance <= thumbCurledDistanceThreshold {
+            return .curled
+        }
+
+        return .unknown
+    }
+    
+    private func distance(
+        _ first: HandLandmark,
+        _ second: HandLandmark
+    ) -> Double {
+
+        let dx = first.x - second.x
+        let dy = first.y - second.y
+
+        return hypot(dx, dy)
+    }
 }
