@@ -47,6 +47,23 @@ extension ARSessionManager: ARSessionDelegate {
             self?.processFrame(frame)
         }
     }
+    nonisolated func session(_ session: ARSession, didAdd anchors: [ARAnchor]) {
+        Task { @MainActor [weak self] in
+            self?.handleAddedAnchors(anchors)
+        }
+    }
+
+    nonisolated func session(_ session: ARSession, didUpdate anchors: [ARAnchor]) {
+        Task { @MainActor [weak self] in
+            self?.handleUpdatedAnchors(anchors)
+        }
+    }
+
+    nonisolated func session(_ session: ARSession, didRemove anchors: [ARAnchor]) {
+        Task { @MainActor [weak self] in
+            self?.handleRemovedAnchors(anchors)
+        }
+    }
 }
 
 
