@@ -13,6 +13,7 @@ import RealityKit
 @MainActor
 final class ARSessionManager: NSObject, ObservableObject {
     
+    @Published private(set) var placementState: PlacementState = .searching
     @Published private(set) var state: ARSessionState = .idle
     private weak var arView: ARView?
     private weak var handPoseDetector: HandPoseDetector?
@@ -27,6 +28,10 @@ final class ARSessionManager: NSObject, ObservableObject {
             ($1.extent.x * $1.extent.z)
         }
     }
+    
+    private var targetEntity: Entity?
+    private var targetAnchorID: UUID?
+    
     var material = SimpleMaterial(
         color: .cyan.withAlphaComponent(0.25),
         isMetallic: false
@@ -206,23 +211,35 @@ extension ARSessionManager {
     }
     func evaluateFloorCandidate(_ planeAnchor: ARPlaneAnchor) {
         guard planeAnchor.classification == .floor else {
-            floorPlaneAnchors.removeValue(
+            let wasRemoved = floorPlaneAnchors.removeValue(
                 forKey: planeAnchor.identifier
-            )
-            updateFloorMarker()
+            ) != nil
+
+            if wasRemoved {
+                updateFloorMarker()
+            }
+
             return
         }
 
-        let isNewCandidate =
-            floorPlaneAnchors[planeAnchor.identifier] == nil
+        let previousBestID = bestFloorCandidate?.identifier
 
         floorPlaneAnchors[planeAnchor.identifier] = planeAnchor
 
-        if isNewCandidate {
-            print("New floor candidate: \(planeAnchor.identifier)")
+        let currentBestID = bestFloorCandidate?.identifier
+
+        if previousBestID != currentBestID {
+            updateFloorMarker()
         }
 
-        updateFloorMarker()
+        if floorPlaneAnchors[planeAnchor.identifier] != nil,
+           previousBestID != currentBestID {
+            print("Best floor candidate changed: \(currentBestID?.uuidString ?? "None")")
+        }
+        
+        if placementState == .searching {
+            placementState = .candidateFound
+        }
     }
 }
 
@@ -261,5 +278,60 @@ extension ARSessionManager {
             bestFloorCandidate.center.y + 0.05,
             bestFloorCandidate.center.z
         )
+    }
+}
+extension ARSessionManager {
+    //adding targets extension
+    
+    
+    func placeTarget() {
+        guard placementState == .candidateFound,
+              let bestFloorCandidate,
+              let floorAnchor = detectedPlaneAnchors[
+                  bestFloorCandidate.identifier
+              ] else {
+            return
+        }
+
+        placementState = .placing
+
+        do {
+            let target = try Entity.load(named: "Target_archery")
+
+            let bounds = target.visualBounds(relativeTo: target)
+            let modelHeight = bounds.extents.y
+
+            guard modelHeight > 0 else {
+                placementState = .candidateFound
+                return
+            }
+
+            // Initial physical height: 0.8 meters.
+            let desiredHeight: Float = 0.8
+            let scaleFactor = desiredHeight / modelHeight
+
+            target.scale = SIMD3<Float>(
+                repeating: scaleFactor
+            )
+
+            // Position the model's lowest point at floor level.
+            target.position.y = -bounds.min.y * scaleFactor
+
+            floorAnchor.addChild(target)
+
+            targetEntity = target
+            targetAnchorID = bestFloorCandidate.identifier
+
+            placementState = .placed
+            
+            //remove sphere
+            floorMarker?.removeFromParent()
+            floorMarker = nil
+            floorMarkerAnchorID = nil
+
+        } catch {
+            print("Failed to load target: \(error)")
+            placementState = .candidateFound
+        }
     }
 }

@@ -44,6 +44,12 @@ struct GameView: View {
             Text("~ GHOST POINT ~")
                 .font(.title)
             Spacer()
+            if sessionManager.placementState == .candidateFound {
+                Button("Place Target") {
+                    sessionManager.placeTarget()
+                }
+            }
+            Text("Placement: \(sessionManager.placementState.description)")
             handTrackingStatus
                 .bold()
                 .padding()
@@ -79,6 +85,7 @@ struct GameView: View {
             Text(gestureDescription)
                 .font(.title3)
                 .foregroundStyle(.green)
+            
         }
         .font(.caption)
     }
